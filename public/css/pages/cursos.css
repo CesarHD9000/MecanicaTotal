@@ -522,7 +522,6 @@
   border-radius:var(--radius-m); background:var(--c-surface);
   padding:1rem 1.1rem; box-shadow:var(--shadow-s);
 }
-.quiz-feedback-item.is-correct{ border-left-color:var(--c-success); }
 .quiz-feedback-item.is-wrong{ border-left-color:var(--c-danger); }
 .quiz-feedback-q{
   display:flex; gap:.55rem; align-items:flex-start;
@@ -535,7 +534,6 @@
   background:var(--c-bg-alt); color:var(--c-primary);
   font-family:var(--f-mono); font-size:var(--text-2xs);
 }
-.quiz-feedback-item.is-correct .quiz-feedback-num{ background:var(--c-success-soft); color:var(--c-success); }
 .quiz-feedback-item.is-wrong .quiz-feedback-num{ background:var(--c-danger-soft); color:var(--c-danger); }
 .quiz-feedback-line{ margin-top:.45rem; font-size:var(--text-sm); color:var(--c-text-muted); line-height:1.5; }
 .quiz-feedback-line strong{ color:var(--c-text); }

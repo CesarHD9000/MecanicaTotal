@@ -1339,31 +1339,31 @@ const QuizModule = (() => {
     return idx >= 0 ? question.options[idx] : '—';
   }
 
-  /* Revisión por pregunta que devuelve el RPC grade_quiz. Muestra la respuesta
-     elegida, la correcta y la explicación que cargó el administrador. */
+  /* Revisión solo de las preguntas falladas. Las correctas no se listan:
+     el alumno ya las domina y el puntaje global ya las cuenta. */
   function feedbackHtml(quizArray, answers, outcome) {
     if (!outcome || !Array.isArray(outcome.results) || !outcome.results.length) return '';
 
     const byQuestion = new Map(outcome.results.map(r => [String(r.question_id), r]));
     const items = quizArray.map((q, index) => {
       const result = byQuestion.get(String(q.id));
-      if (!result) return '';
-      const ok = result.is_correct === true;
+      if (!result || result.is_correct === true) return '';
+
       const selected = optionTextById(q, answers[index] ? answers[index].option_id : null);
       const correct = optionTextById(q, result.correct_option_id);
 
       return `
-        <article class="quiz-feedback-item ${ok ? 'is-correct' : 'is-wrong'}">
+        <article class="quiz-feedback-item is-wrong">
           <p class="quiz-feedback-q"><span class="quiz-feedback-num">${index + 1}</span>${escapeHtml(q.q)}</p>
           <p class="quiz-feedback-line"><strong>Tu respuesta:</strong> ${escapeHtml(selected)}</p>
-          ${ok ? '' : `<p class="quiz-feedback-line"><strong>Correcta:</strong> ${escapeHtml(correct)}</p>`}
+          <p class="quiz-feedback-line"><strong>Correcta:</strong> ${escapeHtml(correct)}</p>
           ${result.explanation ? `<p class="quiz-feedback-exp">${escapeHtml(result.explanation)}</p>` : ''}
         </article>
       `;
     }).join('');
 
     return items
-      ? `<div class="quiz-feedback"><h4 class="quiz-feedback-title">Revisión de respuestas</h4>${items}</div>`
+      ? `<div class="quiz-feedback"><h4 class="quiz-feedback-title">Preguntas para repasar</h4>${items}</div>`
       : '';
   }
 

@@ -1203,7 +1203,7 @@
         <label for="qzExplanation">Explicación de la respuesta correcta</label>
         <textarea id="qzExplanation" rows="3"
                   placeholder="Explica por qué la alternativa marcada es la correcta…">${escapeHtml(question.explanation || '')}</textarea>
-        <p class="ed-help">Se muestra al alumno después de corregir el quiz. Puede quedar vacía.</p>
+        <p class="ed-help">Se muestra solo cuando el alumno falla esta pregunta. Puede quedar vacía.</p>
       </div>
 
       <p class="ed-help">La respuesta correcta se guarda por posición. En el curso las alternativas se barajan en cada intento, así que evita opciones que citen letras («A y B»).</p>
