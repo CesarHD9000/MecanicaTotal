@@ -49,7 +49,8 @@ const DbService = (() => {
       q: q.question_text,
       options: sortedOptions.map(o => o.option_text),
       optionIds: sortedOptions.map(o => o.id),
-      correct: correctIdx >= 0 ? correctIdx : null   // null = no disponible (público)
+      correct: correctIdx >= 0 ? correctIdx : null,   // null = no disponible (público)
+      explanation: q.explanation || ''
     };
   }
 
@@ -185,6 +186,7 @@ const DbService = (() => {
     const optsSel = includeAnswers
       ? 'question_options(id, order_index, option_text, is_correct)'
       : 'question_options(id, order_index, option_text)';
+    const expSel = includeAnswers ? 'explanation,' : '';
 
     try {
       const { data, error } = await client
@@ -209,6 +211,7 @@ const DbService = (() => {
               id,
               order_index,
               question_text,
+              ${expSel}
               ${optsSel}
             )
           )
@@ -238,6 +241,7 @@ const DbService = (() => {
     const optsSel = includeAnswers
       ? 'question_options(id, order_index, option_text, is_correct)'
       : 'question_options(id, order_index, option_text)';
+    const expSel = includeAnswers ? 'explanation,' : '';
 
     try {
       const { data, error } = await client
@@ -250,6 +254,7 @@ const DbService = (() => {
             id,
             order_index,
             question_text,
+            ${expSel}
             ${optsSel}
           )
         `)
@@ -272,7 +277,9 @@ const DbService = (() => {
     if (!client || !quizId) return null;
     try {
       const { data, error } = await client.rpc('grade_quiz', {
-        p_quiz_id: quizId,
+        // quizzes.id es bigint: se envía como número para que PostgREST
+        // resuelva la firma grade_quiz(bigint, jsonb) sin ambigüedad.
+        p_quiz_id: Number(quizId),
         p_answers: answers || []
       });
       if (error) {
@@ -499,7 +506,8 @@ const DbService = (() => {
     const questionRows = clean.map((q, idx) => ({
       quiz_id: quizId,
       order_index: idx + 1,
-      question_text: q.q.trim()
+      question_text: q.q.trim(),
+      explanation: (q.explanation || '').trim() || null
     }));
 
     const { data: created, error: qErr } = await client

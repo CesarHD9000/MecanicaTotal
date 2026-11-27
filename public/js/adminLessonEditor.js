@@ -114,7 +114,7 @@
     while (options.length < 4) options.push('');
     let correct = Number.isInteger(source.correct) ? source.correct : 0;
     if (correct < 0 || correct >= options.length) correct = 0;
-    return { q: text(source.q), options, correct };
+    return { q: text(source.q), options, correct, explanation: text(source.explanation) };
   }
 
   function lessonFromDay(day) {
@@ -1199,6 +1199,13 @@
         <div class="ed-options-list">${options}</div>
       </fieldset>
 
+      <div class="form-group">
+        <label for="qzExplanation">Explicación de la respuesta correcta</label>
+        <textarea id="qzExplanation" rows="3"
+                  placeholder="Explica por qué la alternativa marcada es la correcta…">${escapeHtml(question.explanation || '')}</textarea>
+        <p class="ed-help">Se muestra al alumno después de corregir el quiz. Puede quedar vacía.</p>
+      </div>
+
       <p class="ed-help">La respuesta correcta se guarda por posición. En el curso las alternativas se barajan en cada intento, así que evita opciones que citen letras («A y B»).</p>
     `;
 
@@ -1218,6 +1225,12 @@
       const head = detail.querySelector('[data-qz-headline]');
       if (head) head.textContent = excerpt(question.q, 60) || 'Sin enunciado';
       renderQuizList();
+    });
+
+    const explanation = detail.querySelector('#qzExplanation');
+    explanation.addEventListener('input', () => {
+      question.explanation = explanation.value;
+      markDirty();
     });
 
     detail.querySelectorAll('[data-opt-text]').forEach(input => {
@@ -1247,7 +1260,7 @@
 
   function addQuestion() {
     const items = quizItems();
-    items.push({ q: '', options: ['', '', '', ''], correct: 0 });
+    items.push({ q: '', options: ['', '', '', ''], correct: 0, explanation: '' });
     state.selected.quiz = items.length - 1;
     markDirty();
     renderQuizList();
@@ -1511,7 +1524,8 @@
       .map(q => ({
         q: trimmed(q.q),
         options: q.options.map(o => trimmed(o)),
-        correct: q.correct
+        correct: q.correct,
+        explanation: trimmed(q.explanation)
       }));
   }
 

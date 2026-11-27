@@ -1332,7 +1332,42 @@ const QuizModule = (() => {
     return null;
   }
 
-  function resultsHtml(score, correctCount, total) {
+  /* Texto de una alternativa a partir de su id, para la revisión posterior. */
+  function optionTextById(question, optionId) {
+    if (optionId === null || optionId === undefined || optionId === '') return 'Sin responder';
+    const idx = (question.optionIds || []).findIndex(id => String(id) === String(optionId));
+    return idx >= 0 ? question.options[idx] : '—';
+  }
+
+  /* Revisión por pregunta que devuelve el RPC grade_quiz. Muestra la respuesta
+     elegida, la correcta y la explicación que cargó el administrador. */
+  function feedbackHtml(quizArray, answers, outcome) {
+    if (!outcome || !Array.isArray(outcome.results) || !outcome.results.length) return '';
+
+    const byQuestion = new Map(outcome.results.map(r => [String(r.question_id), r]));
+    const items = quizArray.map((q, index) => {
+      const result = byQuestion.get(String(q.id));
+      if (!result) return '';
+      const ok = result.is_correct === true;
+      const selected = optionTextById(q, answers[index] ? answers[index].option_id : null);
+      const correct = optionTextById(q, result.correct_option_id);
+
+      return `
+        <article class="quiz-feedback-item ${ok ? 'is-correct' : 'is-wrong'}">
+          <p class="quiz-feedback-q"><span class="quiz-feedback-num">${index + 1}</span>${escapeHtml(q.q)}</p>
+          <p class="quiz-feedback-line"><strong>Tu respuesta:</strong> ${escapeHtml(selected)}</p>
+          ${ok ? '' : `<p class="quiz-feedback-line"><strong>Correcta:</strong> ${escapeHtml(correct)}</p>`}
+          ${result.explanation ? `<p class="quiz-feedback-exp">${escapeHtml(result.explanation)}</p>` : ''}
+        </article>
+      `;
+    }).join('');
+
+    return items
+      ? `<div class="quiz-feedback"><h4 class="quiz-feedback-title">Revisión de respuestas</h4>${items}</div>`
+      : '';
+  }
+
+  function resultsHtml(score, correctCount, total, feedback = '') {
     return `
       <div class="score-ring" data-ring>
         <div class="score-ring-track" aria-hidden="true"></div>
@@ -1347,6 +1382,7 @@ const QuizModule = (() => {
       <p class="quiz-breakdown"><strong>${correctCount} correctas</strong> · <em>${total - correctCount} incorrectas</em> de ${total} preguntas</p>
       <p class="quiz-msg">${score.msg}</p>
       <p class="quiz-threshold">Aprueba con <b>${ScoreScale.PASS}%</b> o más</p>
+      ${feedback}
       <button class="btn btn--primary btn--sm btn-retry--inline" data-retry>Reintentar Cuestionario</button>
     `;
   }
@@ -1439,7 +1475,12 @@ const QuizModule = (() => {
 
       results.classList.remove('quiz-results--pass', 'quiz-results--excellent', 'quiz-results--fail');
       results.classList.add(`quiz-results--${score.key}`);
-      results.innerHTML = resultsHtml(score, correctCount, totalCount);
+      results.innerHTML = resultsHtml(
+        score,
+        correctCount,
+        totalCount,
+        feedbackHtml(quizArray, answers, outcome)
+      );
 
       ScoreRingModule.draw(results.querySelector('[data-ring]'), pct);
       results.querySelector('[data-retry]').addEventListener('click', () => render(container, quizArray, title, quizId));
@@ -1577,6 +1618,8 @@ const QuizModule = (() => {
           <h4>${levelTitle}</h4>
           <p>${levelDesc}</p>
         </div>
+
+        ${feedbackHtml(quizArray, answers, outcome)}
 
         <button class="btn btn--primary btn--sm btn-retry" data-retry><i class="fa-solid fa-rotate-left"></i> Reintentar Examen Final</button>
       `;
